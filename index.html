@@ -76,7 +76,7 @@ return `<h1>New Orders · نئے آرڈرز</h1><div class="card"><b>Quick entry
 <label>Order number (optional) · آرڈر نمبر</label><input id="qn" data-q="n" value="${esc(q.n||'')}" placeholder="optional">
 <label>Magnets · تعداد</label><input id="qq" type="number" inputmode="numeric" min="1" data-q="qty" value="${q.qty||''}">
 <div style="margin-top:12px"><button class="pri" data-a="qadd" style="width:100%">Add to list · فہرست میں شامل کریں</button></div><div class="mu" id="qm">${esc(S.msg)}</div></div>
-${sorted().slice(0,30).map(card).join('')||'<p class="mu">No orders yet.</p>'}`}
+${[0,1,2].map(k=>{const l=sorted().filter(o=>(o.status||0)===k);return l.length?`<h2>${ST[k]} · ${STU[k]} (${l.length})</h2>`+l.slice(0,k===2?30:999).map(card).join(''):''}).join('')||'<p class="mu">No orders yet.</p>'}`}
 
 function form(){const o=S.edit?O.find(x=>x.id===S.edit):null,d=o||{date:today(),platform:'Daraz',no:'',qty:'',per:'',cost:''};S.fd={...d};
 return `<h1>${S.comp?'Order Complete · آرڈر مکمل':o?'Edit Order · ترمیم':'Add Order · آرڈر شامل کریں'}</h1>${S.comp?'<div class="card mu">Enter the amount received per magnet, then Save. · فی میگنیٹ وصول رقم لکھیں اور محفوظ کریں۔</div>':''}<div class="card">
