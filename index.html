@@ -64,13 +64,9 @@ return `<div class="card"><div class="row"><b>${esc(o.date)}</b><button class="p
 function home(){const t=today(),td=O.filter(o=>o.date===t);
 return `<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:12px"><img src="${LOGO}" alt="My Dreamy Whims" style="width:72px;height:72px;border-radius:18px"><h1 style="margin:0">My Dreamy Whims<br><small class="mu">From Homemakers Diary</small></h1></div>
 <div class="grid"><div class="stat"><b>${O.length}</b><span>Total orders · کل آرڈرز</span></div><div class="stat"><b>${sum(O)}</b><span>Magnets sold · کل میگنیٹ</span></div>
-<div class="stat"><b>${td.length}</b><span>Today's orders · آج کے آرڈرز</span></div><div class="stat"><b>${sum(td)}</b><span>Today's magnets · آج کے میگنیٹ</span></div></div>
-<h2>Platform-wise · پلیٹ فارم</h2><div class="card">${PL.map(p=>{const l=O.filter(o=>o.platform===p[0]);return `<div class="row"><span>${p[0]} · ${p[1]}</span><b>${l.length} orders</b></div>`}).join('')}</div>
+<div class="stat"><b>${td.length}</b><span>Today's orders · آج کے آرڈرز</span></div><div class="stat"><b>${sum(td)}</b><span>Today's magnets · آج کے میگنیٹ</span></div><div class="stat" style="grid-column:span 2"><b>${O.filter(o=>o.status!==2).length}</b><span>Pending orders · زیر التواء آرڈرز</span></div></div>
+
 <button class="big pri" data-a="go" data-v="add">➕ Add Order · آرڈر شامل کریں</button>
-<button class="big" data-a="go" data-v="recent">🌸 New Orders · نئے آرڈرز</button>
-<button class="big" data-a="go" data-v="reg">📒 Order Register · آرڈر رجسٹر</button>
-<button class="big" data-a="go" data-v="plat">🛍️ Platform Records · پلیٹ فارم ریکارڈ</button>
-<button class="big" data-a="go" data-v="mon">📊 Overall Summary · مکمل خلاصہ</button>
 <button class="big" data-a="go" data-v="bak">💾 Backup / Restore · بیک اپ</button>`}
 
 function recent(){const q=S.q;
@@ -101,12 +97,12 @@ function plat(){return `<h1>Platform Records · پلیٹ فارم ریکارڈ</
 
 function mon(){const l=O;return `<h1>Overall Summary · مکمل خلاصہ</h1>
 <div class="grid"><div class="stat"><b>${l.length}</b><span>Orders · آرڈرز</span></div><div class="stat"><b>${sum(l)}</b><span>Magnets · میگنیٹ</span></div><div class="stat" style="grid-column:span 2"><b>${f$(sumT(l,'a'))}</b><span>Total amount received · کل وصول رقم</span></div></div>
-<h2>By platform · پلیٹ فارم</h2><div class="card">${PL.map(p=>{const x=l.filter(o=>o.platform===p[0]);return `<div class="row"><span>${p[0]} · ${p[1]}</span><b>${x.length} orders / ${sum(x)} magnets</b></div>`}).join('')}</div>`}
+`}
 
-function bak(){return `<h1>Backup / Restore · بیک اپ</h1><div class="card"><b>Backup · بیک اپ</b><p class="mu">Copy this text and save it somewhere safe (WhatsApp "Saved messages", Notes, email to yourself).</p>
+function bak(){return `<h1>Backup / Restore · بیک اپ</h1><div class="card"><b>Backup · بیک اپ</b><div style="margin:8px 0"><button class="pri" data-a="dl">⬇️ Download backup file · بیک اپ فائل</button></div><p class="mu">Or copy this text and save it somewhere safe (WhatsApp "Saved messages", Notes, email to yourself).</p>
 <textarea id="bk" rows="5" readonly>${esc(JSON.stringify(O))}</textarea><div style="margin-top:8px"><button class="pri" data-a="copy">Copy backup · کاپی کریں</button></div></div>
-<div class="card"><b>Restore · بحال کریں</b><p class="mu">Paste a backup here. This replaces the orders currently on this phone.</p><textarea id="rs" rows="5" placeholder="Paste backup here"></textarea>
-<div style="margin-top:8px"><button class="pri" data-a="restore">${S.del==='rs'?'Tap again to replace everything':'Restore · بحال کریں'}</button></div><div class="mu">${esc(S.msg)}</div></div>`}
+<div class="card"><b>Restore · بحال کریں</b><label>Choose backup file · بیک اپ فائل چنیں</label><input type="file" id="bf" accept=".json,.txt,application/json,text/plain"><p class="mu">Or paste a backup here. This replaces the orders currently on this phone.</p><textarea id="rs" rows="5" placeholder="Paste backup here"></textarea>
+<div style="margin-top:8px"><button class="pri" data-a="restore">${S.del==='rs'?'Tap again to replace everything':'Restore · بحال کریں'}</button></div><div class="mu" id="rm">${esc(S.msg)}</div></div>`}
 
 function render(){const V={home,recent,add:form,reg,plat,mon,bak};$('#app').innerHTML=V[S.v]();if(S.v==='reg')res();if(S.v==='add'){calc();if(S.comp){const i=$('[data-k=per]');i&&i.focus()}}
 $('#nav').innerHTML=NAV.map(n=>`<button class="${S.v===n[0]?'on':''}" data-a="go" data-v="${n[0]}"><i>${n[1]}</i>${n[2]}<br>${n[3]}</button>`).join('')}
@@ -126,10 +122,12 @@ const r={id:S.edit||Date.now(),date:d.date,platform:d.platform,no:(d.no||'').tri
 if(S.edit){const o=O.find(x=>x.id===S.edit);Object.assign(o,r);if(S.comp===o.id)o.status=2}else{r.status=r.per!=null?2:0;O.push(r)}save();go('reg')}
 else if(a==='clr'){S.f={s:'',d:'',m:'',p:''};render()}
 else if(a==='pf'){S.f={s:'',d:'',m:'',p:v};go('reg');S.f.p=v;render()}
+else if(a==='dl'){try{const bl=new Blob([JSON.stringify(O)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='my-dreamy-whims-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);b.textContent='Saved ✓ · محفوظ ہو گیا'}catch(x){b.textContent='Download failed · نیچے کاپی استعمال کریں'}}
 else if(a==='copy'){const t=$('#bk');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}e.target.textContent=ok?'Copied ✓':'Select text and copy manually'}
 else if(a==='restore'){const t=$('#rs').value.trim();if(S.del!=='rs'){S.del='rs';S.msg='';render();$('#rs').value=t;return}
 try{const j=JSON.parse(t);if(!Array.isArray(j))throw 0;O=j.map(o=>({...o,platform:fixP(o.platform),status:o.status||(o.per!=null?2:0)}));save();S.del=null;S.msg='Restored '+j.length+' orders ✓';render()}catch(x){S.del=null;S.msg='That is not a valid backup.';render()}}
 });
+document.addEventListener('change',e=>{if(e.target.id!=='bf')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#rs').value=String(r.result);$('#rm').textContent='File loaded. Now tap Restore. · فائل لوڈ ہو گئی، اب Restore دبائیں'};r.readAsText(f)});
 document.addEventListener('input',e=>{const t=e.target;
 if(t.dataset.q){S.q[t.dataset.q]=t.value}
 else if(t.dataset.k){S.fd[t.dataset.k]=t.value;calc()}
