@@ -24,7 +24,7 @@ input,select,textarea{font:inherit;width:100%;padding:11px;border-radius:12px;bo
 label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:9px 12px;border-radius:20px;background:var(--bg);border:1px solid var(--bd)}.chip.on{background:var(--pk2);color:#fff;border-color:var(--pk2)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}.mu{color:var(--mu);font-size:13px}
-.pill{padding:6px 10px;border-radius:14px;font-size:13px}.s0{background:#ffe9b8;color:#6b4e00}.s1{background:var(--lav)}.s2{background:#c9efd5;color:#17572f}
+.pill{padding:6px 10px;border-radius:14px;font-size:13px}.s0{background:#ffe9b8;color:#6b4e00}.s1{background:var(--lav)}.s2{background:#c9efd5;color:#17572f}.s3{background:#fadadd;color:#8a1f3a}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left}th{background:var(--lav);position:sticky;top:0}tfoot td{font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;background:none;padding:6px 2px;font-size:11px;border-radius:10px}nav button.on{background:var(--pink)}nav i{display:block;font-style:normal;font-size:20px}
@@ -35,7 +35,10 @@ nav button{flex:1;background:none;padding:6px 2px;font-size:11px;border-radius:1
 const LOGO=document.querySelector('link[rel=icon]').href;
 const PL=[['Daraz','ڈراز'],['Social Apps','سوشل ایپس'],['Direct','ڈائریکٹ']];
 const fixP=p=>p==='Instagram'||p==='TikTok'?'Social Apps':p==='Other'?'Direct':p;
-const ST=['Pending','Processed','Completed'],STU=['زیر التواء','پروسیس','مکمل'];
+const ST=['Pending','Processed','Completed','Returned'],STU=['زیر التواء','پروسیس','مکمل','واپس'];
+let NM={};
+const nums=()=>{const m={};O.filter(o=>o.status!==3).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).forEach((o,i)=>m[o.id]=String(i+1).padStart(3,'0'));return m};
+const nextNo=d=>String(O.filter(o=>o.status!==3&&o.date<=(d||today())).length+1).padStart(3,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let O=[];try{O=JSON.parse(localStorage.getItem('mdw_orders')||'[]')}catch(e){}
 O.forEach(o=>{o.platform=fixP(o.platform);if(o.per!=null&&!o.status)o.status=2});try{localStorage.setItem('mdw_orders',JSON.stringify(O))}catch(e){}
@@ -52,19 +55,19 @@ const sum=l=>l.reduce((a,o)=>a+o.qty,0);
 const sumT=(l,k)=>{let t=0;l.forEach(o=>{const v=k==='a'?tot(o.per,o.qty):tot(o.cost,o.qty);if(v!=null)t+=v});return t};
 
 const NAV=[['home','🏠','Home','ہوم'],['recent','🌸','Orders','آرڈرز'],['add','➕','Add','شامل'],['reg','📒','Register','رجسٹر'],['plat','🛍️','Platforms','پلیٹ فارم'],['mon','📊','Summary','خلاصہ']];
-function go(v,e){S.comp=null;S.v=v;S.edit=e||null;S.del=null;S.msg='';render();scrollTo(0,0)}
+function go(v,e){S.comp=null;S.rt=null;S.v=v;S.edit=e||null;S.del=null;S.msg='';render();scrollTo(0,0)}
 
 function chips(sel,key){return '<div class="chips">'+PL.map(p=>`<button class="chip ${sel===p[0]?'on':''}" data-a="${key}" data-v="${p[0]}">${p[0]}<br><small>${p[1]}</small></button>`).join('')+'</div>'}
 
 function card(o){const st=o.status||0;
-return `<div class="card"><div class="row"><b>${esc(o.date)}</b><button class="pill s${st}" data-a="st" data-id="${o.id}">${ST[st]} · ${STU[st]}</button></div>
-<div class="row" style="margin-top:6px"><div>${esc(plName(o.platform))}<div class="mu">${o.no?'Order # '+esc(o.no):'No order number'}</div>${o.note?`<div style="margin-top:4px;white-space:pre-wrap">📝 ${esc(o.note)}</div>`:''}</div><b style="font-size:20px">× ${o.qty}</b></div>
-<div class="row" style="margin-top:8px;justify-content:flex-end"><button data-a="ed" data-id="${o.id}">✎ Edit</button><button data-a="del" data-id="${o.id}">${S.del===o.id?'Tap again to delete':'🗑'}</button></div></div>`}
+return `<div class="card"><div class="row"><b>${esc(o.date)}</b>${st===3?`<span class="pill s3">${ST[3]} · ${STU[3]}</span>`:`<button class="pill s${st}" data-a="st" data-id="${o.id}">${ST[st]} · ${STU[st]}</button>`}</div>
+<div class="row" style="margin-top:6px"><div>${esc(plName(o.platform))}<div class="mu">${st===3?'Not counted · گنتی میں شامل نہیں':'Order # '+(NM[o.id]||'—')}</div>${o.note?`<div style="margin-top:4px;white-space:pre-wrap">📝 ${esc(o.note)}</div>`:''}</div><b style="font-size:20px">× ${o.qty}</b></div>
+<div class="row" style="margin-top:8px;justify-content:flex-end;flex-wrap:wrap">${st===3?`<button data-a="unret" data-id="${o.id}">↩️ Restore · بحال</button>`:`<button data-a="ret" data-id="${o.id}">${S.rt===o.id?'Tap again: Returned':'↩️ Returned · واپس'}</button>`}<button data-a="ed" data-id="${o.id}">✎ Edit</button><button data-a="del" data-id="${o.id}">${S.del===o.id?'Tap again to delete':'🗑'}</button></div></div>`}
 
-function home(){const t=today(),td=O.filter(o=>o.date===t);
+function home(){const AO=O.filter(o=>o.status!==3),t=today(),td=AO.filter(o=>o.date===t);
 return `<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:12px"><img src="${LOGO}" alt="My Dreamy Whims" style="width:72px;height:72px;border-radius:18px"><h1 style="margin:0">My Dreamy Whims<br><small class="mu">From Homemakers Diary</small></h1></div>
-<div class="grid"><div class="stat"><b>${O.length}</b><span>Total orders · کل آرڈرز</span></div><div class="stat"><b>${sum(O)}</b><span>Magnets sold · کل میگنیٹ</span></div>
-<div class="stat"><b>${td.length}</b><span>Today's orders · آج کے آرڈرز</span></div><div class="stat"><b>${sum(td)}</b><span>Today's magnets · آج کے میگنیٹ</span></div><div class="stat" style="grid-column:span 2"><b>${O.filter(o=>o.status!==2).length}</b><span>Pending orders · زیر التواء آرڈرز</span></div></div>
+<div class="grid"><div class="stat"><b>${AO.length}</b><span>Total orders · کل آرڈرز</span></div><div class="stat"><b>${sum(AO)}</b><span>Magnets sold · کل میگنیٹ</span></div>
+<div class="stat"><b>${td.length}</b><span>Today's orders · آج کے آرڈرز</span></div><div class="stat"><b>${sum(td)}</b><span>Today's magnets · آج کے میگنیٹ</span></div><div class="stat" style="grid-column:span 2"><b>${AO.filter(o=>o.status!==2).length}</b><span>Pending orders · زیر التواء آرڈرز</span></div></div>
 
 <button class="big pri" data-a="go" data-v="add">➕ Add Order · آرڈر شامل کریں</button>
 <button class="big" data-a="go" data-v="bak">💾 Backup / Restore · بیک اپ</button>`}
@@ -73,17 +76,17 @@ function recent(){const q=S.q;
 return `<h1>New Orders · نئے آرڈرز</h1><div class="card"><b>Quick entry · فوری اندراج</b>
 <label>Date · تاریخ</label><input type="date" data-q="d" value="${q.d}">
 <label>Platform · پلیٹ فارم</label>${chips(q.p,'qp')}
-<label>Order number (optional) · آرڈر نمبر</label><input id="qn" data-q="n" value="${esc(q.n||'')}" placeholder="optional">
+<div class="tot" style="margin-top:10px">Next order no. · اگلا آرڈر نمبر: <b id="qno">${nextNo(q.d)}</b></div>
 <label>Magnets · تعداد</label><input id="qq" type="number" inputmode="numeric" min="1" data-q="qty" value="${q.qty||''}">
 <label>Details (optional) · تفصیل</label><textarea data-q="note" rows="2" placeholder="optional">${esc(q.note||'')}</textarea>
 <div style="margin-top:12px"><button class="pri" data-a="qadd" style="width:100%">Add to list · فہرست میں شامل کریں</button></div><div class="mu" id="qm">${esc(S.msg)}</div></div>
-${[0,1,2].map(k=>{const l=sorted().filter(o=>(o.status||0)===k);return l.length?`<h2>${ST[k]} · ${STU[k]} (${l.length})</h2>`+l.slice(0,k===2?30:999).map(card).join(''):''}).join('')||'<p class="mu">No orders yet.</p>'}`}
+${[0,1,2,3].map(k=>{const l=sorted().filter(o=>(o.status||0)===k);return l.length?`<h2>${ST[k]} · ${STU[k]} (${l.length})</h2>`+l.slice(0,k>=2?30:999).map(card).join(''):''}).join('')||'<p class="mu">No orders yet.</p>'}`}
 
 function form(){const o=S.edit?O.find(x=>x.id===S.edit):null,d=o||{date:today(),platform:'Daraz',no:'',note:'',qty:'',per:'',cost:''};S.fd={...d};
 return `<h1>${S.comp?'Order Complete · آرڈر مکمل':o?'Edit Order · ترمیم':'Add Order · آرڈر شامل کریں'}</h1>${S.comp?'<div class="card mu">Enter the amount received per magnet, then Save. · فی میگنیٹ وصول رقم لکھیں اور محفوظ کریں۔</div>':''}<div class="card">
 <label>Order date · تاریخ</label><input type="date" data-k="date" value="${d.date}">
 <label>Platform · پلیٹ فارم</label>${chips(d.platform,'fp')}
-<label>Order number (optional) · آرڈر نمبر</label><input data-k="no" value="${esc(d.no)}">
+<div class="tot" style="margin-top:10px">Order no. · آرڈر نمبر: <b id="fno">${o?(NM[o.id]||'—'):nextNo(d.date)}</b></div>
 <label>Details (optional) · تفصیل</label><textarea data-k="note" rows="2">${esc(d.note)}</textarea>
 <label>Quantity of magnets · تعداد</label><input type="number" inputmode="numeric" min="1" data-k="qty" value="${d.qty}">
 <label>Amount per magnet · فی میگنیٹ رقم</label><input type="number" inputmode="decimal" min="0" step="any" data-k="per" value="${d.per??''}">
@@ -93,11 +96,11 @@ function calc(){const d=S.fd,a=tot(num(d.per),num(d.qty)),c=tot(num(d.cost),num(
 
 function filt(){const f=S.f;return sorted().filter(o=>o.status===2&&(!f.s||(o.no||'').toLowerCase().includes(f.s.toLowerCase()))&&(!f.d||o.date===f.d)&&(!f.m||o.date.slice(0,7)===f.m)&&(!f.p||o.platform===f.p))}
 function reg(){const f=S.f;return `<h1>Order Register · آرڈر رجسٹر</h1><div id="res"></div>`}
-function res(){const l=filt();$('#res').innerHTML=`${S.f.p?`<div class="card row"><span>Showing: ${S.f.p}</span><button data-a="clr">Show all</button></div>`:''}<div class="card tw"><table><thead><tr><th>Order No.</th><th>Date</th><th>Platform</th><th>Per Magnet</th><th>Qty</th><th>Total Amount</th><th></th></tr></thead><tbody>${l.map(o=>`<tr><td>${esc(o.no)||'—'}</td><td>${o.date}</td><td>${o.platform}</td><td>${f$(o.per)}</td><td>${o.qty}</td><td>${f$(tot(o.per,o.qty))}</td><td><button data-a="ed" data-id="${o.id}">✎</button><button data-a="del" data-id="${o.id}">${S.del===o.id?'Sure?':'🗑'}</button></td></tr>`).join('')||'<tr><td colspan="7" class="mu">No orders found</td></tr>'}</tbody><tfoot><tr><td colspan="4">Totals · کل (${l.length} orders)</td><td>${sum(l)}</td><td>${f$(sumT(l,'a'))}</td><td></td></tr></tfoot></table></div>`}
+function res(){const l=filt();$('#res').innerHTML=`${S.f.p?`<div class="card row"><span>Showing: ${S.f.p}</span><button data-a="clr">Show all</button></div>`:''}<div class="card tw"><table><thead><tr><th>Order No.</th><th>Date</th><th>Platform</th><th>Per Magnet</th><th>Qty</th><th>Total Amount</th><th></th></tr></thead><tbody>${l.map(o=>`<tr><td>${NM[o.id]||'—'}</td><td>${o.date}</td><td>${o.platform}</td><td>${f$(o.per)}</td><td>${o.qty}</td><td>${f$(tot(o.per,o.qty))}</td><td><button data-a="ed" data-id="${o.id}">✎</button><button data-a="del" data-id="${o.id}">${S.del===o.id?'Sure?':'🗑'}</button></td></tr>`).join('')||'<tr><td colspan="7" class="mu">No orders found</td></tr>'}</tbody><tfoot><tr><td colspan="4">Totals · کل (${l.length} orders)</td><td>${sum(l)}</td><td>${f$(sumT(l,'a'))}</td><td></td></tr></tfoot></table></div>`}
 
-function plat(){return `<h1>Platform Records · پلیٹ فارم ریکارڈ</h1>`+PL.map(p=>{const l=O.filter(o=>o.platform===p[0]);return `<div class="card"><div class="row"><b>${p[0]} · ${p[1]}</b><button data-a="pf" data-v="${p[0]}">View orders</button></div><div class="grid" style="margin-top:8px"><div class="stat"><b>${l.length}</b><span>Orders</span></div><div class="stat"><b>${sum(l)}</b><span>Magnets</span></div></div></div>`}).join('')}
+function plat(){return `<h1>Platform Records · پلیٹ فارم ریکارڈ</h1>`+PL.map(p=>{const l=O.filter(o=>o.status!==3&&o.platform===p[0]);return `<div class="card"><div class="row"><b>${p[0]} · ${p[1]}</b><button data-a="pf" data-v="${p[0]}">View orders</button></div><div class="grid" style="margin-top:8px"><div class="stat"><b>${l.length}</b><span>Orders</span></div><div class="stat"><b>${sum(l)}</b><span>Magnets</span></div></div></div>`}).join('')}
 
-function mon(){const l=O;return `<h1>Overall Summary · مکمل خلاصہ</h1>
+function mon(){const l=O.filter(o=>o.status!==3);return `<h1>Overall Summary · مکمل خلاصہ</h1>
 <div class="grid"><div class="stat"><b>${l.length}</b><span>Orders · آرڈرز</span></div><div class="stat"><b>${sum(l)}</b><span>Magnets · میگنیٹ</span></div><div class="stat" style="grid-column:span 2"><b>${f$(sumT(l,'a'))}</b><span>Total amount received · کل وصول رقم</span></div></div>
 `}
 
@@ -106,7 +109,7 @@ function bak(){return `<h1>Backup / Restore · بیک اپ</h1><div class="card"
 <div class="card"><b>Restore · بحال کریں</b><label>Choose backup file · بیک اپ فائل چنیں</label><input type="file" id="bf" accept=".json,.txt,application/json,text/plain"><p class="mu">Or paste a backup here. This replaces the orders currently on this phone.</p><textarea id="rs" rows="5" placeholder="Paste backup here"></textarea>
 <div style="margin-top:8px"><button class="pri" data-a="restore">${S.del==='rs'?'Tap again to replace everything':'Restore · بحال کریں'}</button></div><div class="mu" id="rm">${esc(S.msg)}</div></div>`}
 
-function render(){const V={home,recent,add:form,reg,plat,mon,bak};$('#app').innerHTML=V[S.v]();if(S.v==='reg')res();if(S.v==='add'){calc();if(S.comp){const i=$('[data-k=per]');i&&i.focus()}}
+function render(){NM=nums();const V={home,recent,add:form,reg,plat,mon,bak};$('#app').innerHTML=V[S.v]();if(S.v==='reg')res();if(S.v==='add'){calc();if(S.comp){const i=$('[data-k=per]');i&&i.focus()}}
 $('#nav').innerHTML=NAV.map(n=>`<button class="${S.v===n[0]?'on':''}" data-a="go" data-v="${n[0]}"><i>${n[1]}</i>${n[2]}<br>${n[3]}</button>`).join('')}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id,v=b.dataset.v;
@@ -114,8 +117,10 @@ if(a==='go')go(v);
 else if(a==='qp'){S.q.p=v;render()}
 else if(a==='fp'){S.fd.platform=v;document.querySelectorAll('[data-a=fp]').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}
 else if(a==='qadd'){const q=S.q;if(!q.qty||+q.qty<1){S.msg='Enter number of magnets · تعداد لکھیں';render();return}
-O.push({id:Date.now(),date:q.d,platform:q.p,no:(q.n||'').trim(),note:(q.note||'').trim(),qty:+q.qty,per:null,cost:null,status:0});save();S.q={d:q.d,p:q.p};S.msg='✓ Added · شامل ہو گیا';render();$('#qn').focus()}
+O.push({id:Date.now(),date:q.d,platform:q.p,no:'',note:(q.note||'').trim(),qty:+q.qty,per:null,cost:null,status:0});save();S.q={d:q.d,p:q.p};S.msg='✓ Added · شامل ہو گیا';render();$('#qq').focus()}
 else if(a==='st'){const o=O.find(x=>x.id===id),n=((o.status||0)+1)%3;if(n===2){go('add',id);S.comp=id;render()}else{o.status=n;save();render()}}
+else if(a==='ret'){const o=O.find(x=>x.id===id);if(S.rt===id){o.prev=o.status||0;o.status=3;S.rt=null;save()}else S.rt=id;render()}
+else if(a==='unret'){const o=O.find(x=>x.id===id);o.status=o.prev||0;save();render()}
 else if(a==='ed')go('add',id);
 else if(a==='del'){if(S.del===id){O=O.filter(x=>x.id!==id);S.del=null;save()}else S.del=id;render()}
 else if(a==='fsave'){const d=S.fd;if(S.comp&&(d.per===''||d.per==null)){$('#fm').textContent='Enter the amount per magnet · رقم لکھیں';return}
@@ -131,8 +136,8 @@ try{const j=JSON.parse(t);if(!Array.isArray(j))throw 0;O=j.map(o=>({...o,platfor
 });
 document.addEventListener('change',e=>{if(e.target.id!=='bf')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#rs').value=String(r.result);$('#rm').textContent='File loaded. Now tap Restore. · فائل لوڈ ہو گئی، اب Restore دبائیں'};r.readAsText(f)});
 document.addEventListener('input',e=>{const t=e.target;
-if(t.dataset.q){S.q[t.dataset.q]=t.value}
-else if(t.dataset.k){S.fd[t.dataset.k]=t.value;calc()}
+if(t.dataset.q){S.q[t.dataset.q]=t.value;if(t.dataset.q==='d'){const x=$('#qno');if(x)x.textContent=nextNo(t.value)}}
+else if(t.dataset.k){S.fd[t.dataset.k]=t.value;calc();if(t.dataset.k==='date'&&!S.edit){const x=$('#fno');if(x)x.textContent=nextNo(t.value)}}
 else if(t.dataset.f){S.f[t.dataset.f]=t.value;if(t.dataset.f==='d'&&t.value)S.f.m='';res()}
 else if(t.dataset.m){S.mon=t.value||today().slice(0,7);render()}});
 render();
